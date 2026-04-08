@@ -56,6 +56,53 @@ export class MailBackendService {
     return (message || "").replace(/\n/g, "<br />");
   }
 
+  private escapeHtmlAttribute(value: string) {
+    return String(value || "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/'/g, "&#39;");
+  }
+
+  private escapeRegExp(value: string) {
+    return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  private buildScreeningButtonHtml(screeningLink: string) {
+    const safeLink = this.escapeHtmlAttribute(screeningLink);
+    return `<a href="${safeLink}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 18px;background-color: rgba(245, 220, 79, 0.95);color:#000000;text-decoration:none;border-radius:6px;font-weight:600;font-family:Arial, sans-serif;white-space:nowrap;">Open Screening Questions</a>`;
+  }
+
+  private injectButtonForLink(html: string, screeningLink: string) {
+    if (!screeningLink) {
+      return html;
+    }
+
+    const buttonHtml = this.buildScreeningButtonHtml(screeningLink);
+    const linkPattern = new RegExp(this.escapeRegExp(screeningLink), "g");
+    let replaced = false;
+    return html.replace(linkPattern, () => {
+      if (replaced) {
+        return "";
+      }
+      replaced = true;
+      return buttonHtml;
+    });
+  }
+
+  private extractScreeningLink(message: string) {
+    const match = String(message || "").match(
+      /https?:\/\/[^\s]+\/expert-screening\/[^\s]+/i,
+    );
+    return match ? match[0] : "";
+  }
+
+  private buildScreeningHtml(text: string, screeningLink: string) {
+    const html = this.formatHtmlFromText(text);
+    return this.injectButtonForLink(html, screeningLink);
+  }
+
   private buildScreeningMessage({
     message,
     screeningLink,
@@ -151,7 +198,7 @@ export class MailBackendService {
       expertName: payload.expertName,
       projectTitle: payload.projectTitle,
     });
-    const html = this.formatHtmlFromText(text);
+    const html = this.buildScreeningHtml(text, payload.screeningLink);
 
     await this.sendWithTransport({
       from: `${payload.fromEmail} <${this.smtpUser}>`,
@@ -171,7 +218,8 @@ export class MailBackendService {
       throw new BadRequestException(payload.error);
     }
 
-    const html = this.formatHtmlFromText(payload.message);
+    const screeningLink = this.extractScreeningLink(payload.message);
+    const html = this.buildScreeningHtml(payload.message, screeningLink);
 
     await this.sendWithTransport({
       from: `${payload.fromEmail} <${this.smtpUser}>`,
