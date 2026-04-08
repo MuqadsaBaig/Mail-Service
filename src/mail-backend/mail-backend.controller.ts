@@ -1,9 +1,14 @@
-import { Body, Controller, Post } from "@nestjs/common";
+import { Body, Controller, Get, Post } from "@nestjs/common";
 import { MailBackendService } from "./mail-backend.service";
 
 @Controller()
 export class MailBackendController {
   constructor(private readonly mailService: MailBackendService) {}
+  
+ @Get()
+  getHome() {
+    return { message: 'Mail backend is running 🚀' };
+  }
 
   @Post("send")
   async send(@Body() body: Record<string, unknown>) {
