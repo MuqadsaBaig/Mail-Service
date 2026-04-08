@@ -38,7 +38,7 @@ async function bootstrap() {
     await NestFactory.create<NestExpressApplication>(MailBackendModule);
 
   app.enableCors({
-    origin: process.env.MAIL_BACKEND_CORS_ORIGIN || "*",
+    origin: process.env.MAIL_FRONTEND_URL || "*",
     methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   });
